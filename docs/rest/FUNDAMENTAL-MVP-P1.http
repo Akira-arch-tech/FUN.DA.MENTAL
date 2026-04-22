@@ -1,0 +1,239 @@
+@baseUrl = http://127.0.0.1:8000
+@orgReqId = req_rest_org_001
+@briefReqId = req_rest_brief_001
+@traceReqId = req_trace_lookup_agent
+
+############################################################
+# 一键最小演示段（6条核心请求）
+# 使用方式：从 0M 按顺序执行到 5M
+# 目标闭环：组织 -> 需求 -> 订单 -> 工单 -> 物流 -> 客服
+############################################################
+
+### 0M. Health
+@name mHealth
+GET {{baseUrl}}/health
+
+### 1M. Create Organization
+@name mCreateOrganization
+POST {{baseUrl}}/api/organizations
+Content-Type: application/json
+X-Request-Id: req_demo_org_min_001
+
+{
+  "orgType": "fan_club",
+  "name": "Demo Fan Club (Minimal)",
+  "market": "JP"
+}
+
+### 2M. Create Brief
+@name mCreateBrief
+POST {{baseUrl}}/api/briefs
+Content-Type: application/json
+X-Request-Id: req_demo_brief_min_001
+
+{
+  "organizationId": "{{mCreateOrganization.response.body.$.id}}",
+  "title": "最小演示-应援贴纸需求",
+  "rawRequirement": "日本应援贴纸，粉色风格，20件，尽快发货"
+}
+
+### 3M. Create Order (minimal, no mockup dependency)
+@name mCreateOrder
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "briefId": "{{mCreateBrief.response.body.$.id}}",
+  "currency": "JPY",
+  "items": [
+    {
+      "skuCode": "STK-3CM",
+      "productName": "应援贴纸（最小演示）",
+      "quantity": 20,
+      "unitPrice": 99,
+      "spec": {
+        "size": "3cm",
+        "material": "sticker"
+      }
+    }
+  ],
+  "recipientName": "Demo User",
+  "shippingCountry": "JP",
+  "shippingAddress": "Tokyo"
+}
+
+### 4M. Create Workorder
+@name mCreateWorkorder
+POST {{baseUrl}}/api/workorders
+Content-Type: application/json
+
+{
+  "orderId": "{{mCreateOrder.response.body.$.id}}",
+  "factoryName": "mock_factory",
+  "printFilePath": "/tmp/minimal-demo-print.png",
+  "metadata": {
+    "batch": "MINI-DEMO-001",
+    "market": "JP"
+  }
+}
+
+### 5M. Create Shipment Event + Ask Support（同一请求块里二选一执行）
+# 5M-A 物流节点（把订单推进到 shipped）
+@name mCreateShipmentEvent
+POST {{baseUrl}}/api/shipments/events
+Content-Type: application/json
+
+{
+  "orderId": "{{mCreateOrder.response.body.$.id}}",
+  "trackingNo": "JP-DEMO-0001",
+  "carrier": "mock_carrier",
+  "eventType": "linehaul",
+  "eventTime": "2026-04-22T10:00:00Z",
+  "location": "Tokyo Hub"
+}
+
+# 5M-B 客服问答（展示智能回复）
+@name mAskSupport
+POST {{baseUrl}}/api/support/ask
+Content-Type: application/json
+
+{
+  "orderId": "{{mCreateOrder.response.body.$.id}}",
+  "organizationId": "{{mCreateOrganization.response.body.$.id}}",
+  "question": "请问订单目前状态？"
+}
+
+### 0. Health
+@name health
+GET {{baseUrl}}/health
+
+### 1. Create Organization
+@name createOrganization
+POST {{baseUrl}}/api/organizations
+Content-Type: application/json
+X-Request-Id: {{orgReqId}}
+
+{
+  "orgType": "fan_club",
+  "name": "REST Demo Fan Club",
+  "market": "JP"
+}
+
+### 2. Create Brief
+@name createBrief
+POST {{baseUrl}}/api/briefs
+Content-Type: application/json
+X-Request-Id: {{briefReqId}}
+
+{
+  "organizationId": "{{createOrganization.response.body.$.id}}",
+  "title": "REST 联调需求",
+  "rawRequirement": "应援亚克力钥匙扣，粉色系，100件"
+}
+
+### 3. Create Mockup Asset (P0 prerequisite)
+@name createMockup
+POST {{baseUrl}}/api/assets/mockup
+Content-Type: application/json
+
+{
+  "briefId": "{{createBrief.response.body.$.id}}",
+  "templatePath": "templates/acrylic_keychain_5cm.png",
+  "imagePath": "uploads/demo_idol_face.png",
+  "outputFormat": "png"
+}
+
+### 4. Create Order (P0 prerequisite for P1)
+@name createOrder
+POST {{baseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "briefId": "{{createBrief.response.body.$.id}}",
+  "currency": "JPY",
+  "items": [
+    {
+      "skuCode": "AKC-5CM",
+      "productName": "应援亚克力钥匙扣5cm",
+      "quantity": 20,
+      "unitPrice": 99,
+      "spec": {
+        "size": "5cm",
+        "material": "acrylic",
+        "thickness": "3mm"
+      },
+      "designAssetId": "{{createMockup.response.body.$.assetId}}"
+    }
+  ],
+  "recipientName": "REST Demo User",
+  "shippingCountry": "JP",
+  "shippingAddress": "Tokyo"
+}
+
+### 5. Create Workorder (P1)
+@name createWorkorder
+POST {{baseUrl}}/api/workorders
+Content-Type: application/json
+
+{
+  "orderId": "{{createOrder.response.body.$.id}}",
+  "factoryName": "mock_factory",
+  "printFilePath": "/tmp/mock-print.png",
+  "metadata": {
+    "batch": "B001",
+    "market": "JP"
+  }
+}
+
+### 6. Get Workorder Detail (P1)
+@name getWorkorderDetail
+GET {{baseUrl}}/api/workorders/{{createWorkorder.response.body.$.id}}
+
+### 7. Create Shipment Event (P1)
+@name createShipmentEvent
+POST {{baseUrl}}/api/shipments/events
+Content-Type: application/json
+
+{
+  "orderId": "{{createOrder.response.body.$.id}}",
+  "trackingNo": "JP000123456",
+  "carrier": "mock_carrier",
+  "eventType": "linehaul",
+  "eventTime": "2026-04-22T10:00:00Z",
+  "location": "Tokyo Hub"
+}
+
+### 8. Ask Support (P1)
+@name askSupport
+POST {{baseUrl}}/api/support/ask
+Content-Type: application/json
+
+{
+  "orderId": "{{createOrder.response.body.$.id}}",
+  "organizationId": "{{createOrganization.response.body.$.id}}",
+  "question": "请问订单目前状态？"
+}
+
+### 9. Get Order Detail (P1)
+@name getOrderDetail
+GET {{baseUrl}}/api/orders/{{createOrder.response.body.$.id}}
+
+### 10. Get Trace By RequestId
+@name getTraceByManualId
+GET {{baseUrl}}/api/traces/{{traceReqId}}
+
+### 11. Negative Case: invalid eventType (expect 400)
+@name negativeInvalidEventType
+POST {{baseUrl}}/api/shipments/events
+Content-Type: application/json
+
+{
+  "orderId": "{{createOrder.response.body.$.id}}",
+  "eventType": "unknown",
+  "eventTime": "2026-04-22T10:00:00Z"
+}
+
+### 12. Get Trace By Current Brief RequestId (auto from constants)
+@name getTraceByBriefReqId
+GET {{baseUrl}}/api/traces/{{briefReqId}}
+

@@ -1,0 +1,160 @@
+{
+  "info": {
+    "_postman_id": "f6f73f0f-7ec3-4ca6-b25c-b7a7e83d0a01",
+    "name": "FUNDAMENTAL Agent MVP P1",
+    "description": "P1 interfaces: workorders, shipment events, support ask, order/workorder detail",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "orderId",
+      "value": "ORD_DEMO_001"
+    },
+    {
+      "key": "orgId",
+      "value": "ORG_DEMO_001"
+    },
+    {
+      "key": "workorderId",
+      "value": "WO_DEMO_001"
+    }
+  ],
+  "item": [
+    {
+      "name": "P1 - Create Workorder",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"factoryName\": \"mock_factory\",\n  \"printFilePath\": \"/tmp/print.png\",\n  \"metadata\": {\n    \"batch\": \"B001\",\n    \"market\": \"JP\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/workorders",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "workorders"
+          ]
+        }
+      }
+    },
+    {
+      "name": "P1 - Get Workorder Detail",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/workorders/{{workorderId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "workorders",
+            "{{workorderId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "P1 - Create Shipment Event",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"trackingNo\": \"JP000123456\",\n  \"carrier\": \"mock_carrier\",\n  \"eventType\": \"linehaul\",\n  \"eventTime\": \"2026-04-22T10:00:00Z\",\n  \"location\": \"Tokyo Hub\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/shipments/events",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "shipments",
+            "events"
+          ]
+        }
+      }
+    },
+    {
+      "name": "P1 - Ask Support",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"organizationId\": \"{{orgId}}\",\n  \"question\": \"请问订单目前状态？\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/support/ask",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "support",
+            "ask"
+          ]
+        }
+      }
+    },
+    {
+      "name": "P1 - Get Order Detail",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/orders/{{orderId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "orders",
+            "{{orderId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "P1 - Get Trace By RequestId",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/traces/req_trace_lookup_agent",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "traces",
+            "req_trace_lookup_agent"
+          ]
+        }
+      }
+    }
+  ]
+}
+

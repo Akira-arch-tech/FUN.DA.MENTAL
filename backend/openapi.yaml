@@ -1,0 +1,604 @@
+openapi: 3.0.3
+info:
+  title: FUNDAMENTAL Agent MVP API
+  version: 0.1.0
+  description: >
+    面向粉丝应援会/MCN/经纪公司的明星周边定制智能体 MVP 接口。
+servers:
+  - url: http://localhost:8000
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+
+  /api/organizations:
+    post:
+      summary: Create organization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrganizationRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+
+  /api/briefs:
+    post:
+      summary: Submit requirement brief
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBriefRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Brief"
+
+  /api/briefs/{briefId}:
+    get:
+      summary: Get brief detail
+      parameters:
+        - in: path
+          name: briefId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Brief detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BriefDetail"
+
+  /api/agents/brief-parser/run:
+    post:
+      summary: Run requirement parser agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunBriefParserRequest"
+      responses:
+        "200":
+          description: Parsed requirement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentRunResult"
+
+  /api/agents/design-planner/run:
+    post:
+      summary: Run design planner agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunDesignPlannerRequest"
+      responses:
+        "200":
+          description: Design plan generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentRunResult"
+
+  /api/assets/mockup:
+    post:
+      summary: Generate mockup image (template compose)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMockupRequest"
+      responses:
+        "200":
+          description: Mockup generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DesignAsset"
+
+  /api/orders:
+    post:
+      summary: Create order from approved brief
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /api/orders/{orderId}:
+    get:
+      summary: Get order detail
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Order detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDetail"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/workorders:
+    post:
+      summary: Create production workorder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWorkorderRequest"
+      responses:
+        "201":
+          description: Workorder created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workorder"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/workorders/{workorderId}:
+    get:
+      summary: Get production workorder detail
+      parameters:
+        - in: path
+          name: workorderId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Workorder detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkorderDetail"
+        "404":
+          description: Workorder not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/shipments/events:
+    post:
+      summary: Push shipment event (mock factory/logistics)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShipmentEventRequest"
+      responses:
+        "201":
+          description: Shipment event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShipmentEvent"
+        "400":
+          description: Invalid event type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/support/ask:
+    post:
+      summary: Ask support agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AskSupportRequest"
+      responses:
+        "200":
+          description: Support answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportAnswer"
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/traces/{requestId}:
+    get:
+      summary: Get trace records by requestId
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Trace records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TraceLookupResponse"
+        "404":
+          description: Trace not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    CreateOrganizationRequest:
+      type: object
+      required: [orgType, name, market]
+      properties:
+        orgType:
+          type: string
+          enum: [fan_club, mcn, agency]
+        name:
+          type: string
+        market:
+          type: string
+          enum: [JP, KR]
+        contactName:
+          type: string
+        contactEmail:
+          type: string
+
+    Organization:
+      type: object
+      properties:
+        id: { type: string }
+        orgType: { type: string }
+        name: { type: string }
+        market: { type: string }
+        createdAt: { type: string }
+        requestId: { type: string }
+
+    CreateBriefRequest:
+      type: object
+      required: [organizationId, title, rawRequirement]
+      properties:
+        organizationId: { type: string }
+        title: { type: string }
+        rawRequirement: { type: string }
+        targetStar: { type: string }
+        campaignScene: { type: string }
+        budgetMin: { type: number }
+        budgetMax: { type: number }
+        deadlineDate: { type: string }
+
+    Brief:
+      type: object
+      properties:
+        id: { type: string }
+        organizationId: { type: string }
+        title: { type: string }
+        status: { type: string }
+        createdAt: { type: string }
+        requestId: { type: string }
+
+    BriefDetail:
+      allOf:
+        - $ref: "#/components/schemas/Brief"
+        - type: object
+          properties:
+            rawRequirement: { type: string }
+            agentOutputs:
+              type: array
+              items:
+                $ref: "#/components/schemas/AgentRunResult"
+
+    RunBriefParserRequest:
+      type: object
+      required: [briefId]
+      properties:
+        briefId: { type: string }
+
+    RunDesignPlannerRequest:
+      type: object
+      required: [briefId]
+      properties:
+        briefId: { type: string }
+        styleHint: { type: string }
+
+    AgentRunResult:
+      type: object
+      properties:
+        runId: { type: string }
+        agentType: { type: string }
+        status: { type: string }
+        output:
+          type: object
+          additionalProperties: true
+        requestId: { type: string }
+
+    CreateMockupRequest:
+      type: object
+      required: [briefId, templatePath, imagePath]
+      properties:
+        briefId: { type: string }
+        templatePath: { type: string }
+        imagePath: { type: string }
+        outputFormat:
+          type: string
+          default: png
+
+    DesignAsset:
+      type: object
+      properties:
+        assetId: { type: string }
+        briefId: { type: string }
+        assetType: { type: string }
+        filePath: { type: string }
+        qcStatus: { type: string }
+        requestId: { type: string }
+
+    CreateOrderRequest:
+      type: object
+      required: [briefId, items]
+      properties:
+        briefId: { type: string }
+        currency:
+          type: string
+          default: JPY
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+        recipientName: { type: string }
+        shippingCountry:
+          type: string
+          default: JP
+        shippingAddress: { type: string }
+
+    OrderItemInput:
+      type: object
+      required: [skuCode, productName, quantity, unitPrice]
+      properties:
+        skuCode: { type: string }
+        productName: { type: string }
+        quantity: { type: integer }
+        unitPrice: { type: number }
+        spec:
+          type: object
+          additionalProperties: true
+        designAssetId: { type: string }
+
+    Order:
+      type: object
+      properties:
+        id: { type: string }
+        orderNo: { type: string }
+        status:
+          type: string
+          enum: [draft, confirmed, in_production, shipped, delivered, cancelled]
+        amountTotal: { type: number }
+        createdAt: { type: string }
+        requestId: { type: string }
+
+    OrderDetail:
+      allOf:
+        - $ref: "#/components/schemas/Order"
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/OrderItemInput"
+            shipmentEvents:
+              type: array
+              items:
+                $ref: "#/components/schemas/ShipmentEvent"
+
+    CreateWorkorderRequest:
+      type: object
+      required: [orderId, metadata]
+      properties:
+        orderId: { type: string }
+        factoryName:
+          type: string
+          default: mock_factory
+        printFilePath: { type: string }
+        metadata:
+          type: object
+          additionalProperties: true
+
+    Workorder:
+      type: object
+      properties:
+        id: { type: string }
+        orderId: { type: string }
+        factoryName: { type: string }
+        status: { type: string }
+        createdAt: { type: string }
+        requestId: { type: string }
+
+    WorkorderDetail:
+      allOf:
+        - $ref: "#/components/schemas/Workorder"
+        - type: object
+          properties:
+            printFilePath: { type: string }
+            metadata:
+              type: object
+              additionalProperties: true
+            orderSummary:
+              type: object
+              properties:
+                orderNo: { type: string }
+                orderStatus: { type: string }
+
+    CreateShipmentEventRequest:
+      type: object
+      required: [orderId, eventType, eventTime]
+      properties:
+        orderId: { type: string }
+        trackingNo: { type: string }
+        carrier: { type: string }
+        eventType:
+          type: string
+          enum: [picked, linehaul, arrived, delivered]
+        eventTime: { type: string }
+        location: { type: string }
+        remark: { type: string }
+
+    ShipmentEvent:
+      type: object
+      properties:
+        id: { type: string }
+        orderId: { type: string }
+        eventType: { type: string }
+        eventTime: { type: string }
+        trackingNo: { type: string }
+        requestId: { type: string }
+
+    AskSupportRequest:
+      type: object
+      required: [question]
+      properties:
+        orderId: { type: string }
+        organizationId: { type: string }
+        question: { type: string }
+
+    SupportAnswer:
+      type: object
+      properties:
+        ticketId: { type: string }
+        answer: { type: string }
+        source:
+          type: string
+          enum: [agent, manual]
+        requestId: { type: string }
+
+    ErrorResponse:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code:
+          type: string
+          description: Unified error code for frontend branching
+          example: NOT_FOUND
+        message:
+          type: string
+          description: Human-readable message for toast or inline prompt
+          example: order not found
+        requestId:
+          type: string
+          description: Request tracing id, also returned in X-Request-Id response header
+          example: req_a1b2c3d4e5f6g7h8
+        detail:
+          description: Optional technical details (validation errors, debug)
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: object
+                properties:
+                  type: { type: string }
+                  loc:
+                    type: array
+                    items: { type: string }
+                  msg: { type: string }
+                  input: {}
+
+    AgentRunTrace:
+      type: object
+      properties:
+        id: { type: string }
+        briefId: { type: string }
+        agentType: { type: string }
+        runStatus: { type: string }
+        createdAt: { type: string }
+
+    SupportTicketTrace:
+      type: object
+      properties:
+        id: { type: string }
+        orderId: { type: string }
+        organizationId: { type: string }
+        question: { type: string }
+        answer: { type: string }
+        status: { type: string }
+        createdAt: { type: string }
+        resolvedAt: { type: string }
+
+    TraceLookupResponse:
+      type: object
+      properties:
+        queryRequestId: { type: string }
+        traces:
+          type: object
+          properties:
+            agentRuns:
+              type: array
+              items:
+                $ref: "#/components/schemas/AgentRunTrace"
+            supportTickets:
+              type: array
+              items:
+                $ref: "#/components/schemas/SupportTicketTrace"
+        requestId: { type: string }
